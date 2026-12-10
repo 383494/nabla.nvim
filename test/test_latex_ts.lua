@@ -8,14 +8,8 @@ if info and info.source:sub(1, 1) == "@" then
 end
 path = vim.fn.fnamemodify(path, ":h:h")
 
--- Preload modules from local files
-package.loaded['nabla.symbols'] = dofile(path .. '/lua/nabla/symbols.lua')
-package.loaded['nabla.grid'] = dofile(path .. '/lua/nabla/grid.lua')
-package.loaded['nabla.typst'] = dofile(path .. '/lua/nabla/typst.lua')
+dofile(path .. '/test/load_oplus.lua')
 package.loaded['nabla.utils'] = dofile(path .. '/lua/nabla/utils.lua')
-package.loaded['nabla.ascii'] = dofile(path .. '/lua/nabla/ascii.lua')
-package.loaded['nabla.latex'] = dofile(path .. '/lua/nabla/latex.lua')
-package.loaded['nabla.latex_ts'] = dofile(path .. '/lua/nabla/latex_ts.lua')
 package.loaded['nabla'] = dofile(path .. '/lua/nabla.lua')
 
 local nabla = require('nabla')

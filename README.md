@@ -23,6 +23,7 @@ Requirements
   (Not a dependency, but recommended to install parsers).
 * **LaTeX**: Latex parser — install with `TSInstall latex` _(*)_
 * **Typst** _(optional)_: Typst parser — install with `TSInstall typst` _(*)_
+* **oplus**: the rendering core (parsing, layout and ASCII rendering) is provided by the [oplus Lua library](https://github.com/383494/oplus-lua). Pack managers that fetch this repo also fetch oplus; otherwise install it with luarocks or clone it into Neovim's site directory so `require("oplus")` resolves.
 
 _(*): Skip when using LazyVim_
 

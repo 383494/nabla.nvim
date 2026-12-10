@@ -22,14 +22,15 @@ jobs:
           version: ${{ matrix.neovim_version }}
       - name: Prepare
         run: |
+          git clone https://github.com/383494/oplus-lua deps/oplus
           mkdir -p ~/.local/share/nvim/site/pack/vendor/start
-          git clone --depth 1 https://github.com/jbyuki/nabla.nvim ~/.local/share/nvim/site/pack/vendor/start/nabla.nvim
+          git clone --depth 1 ${{ github.server_url }}/${{ github.repository }} ~/.local/share/nvim/site/pack/vendor/start/nabla.nvim
       - name: List files in the repository
         run: |
           ls ${{ github.workspace }}
       - name: Run tests
         run: |
           cat test/test.lua
-          nvim --headless -c "luafile test/test.lua" -c "exit"
+          OPLUS_DIR=${{ github.workspace }}/deps/oplus nvim --headless -c "luafile test/test.lua" -c "exit"
           echo "Done"
           cat result.txt

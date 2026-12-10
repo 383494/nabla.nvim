@@ -13,14 +13,17 @@ local conn = vim.fn.jobstart({vim.v.progpath, '--embed', '--headless'}, {rpc = t
 
 -- Load nabla in the embedded instance
 vim.fn.rpcrequest(conn, "nvim_exec_lua", [[
-  local path = ...
+  local path, oplus_dir = ...
   package.path = path .. "/lua/?.lua;" .. path .. "/lua/?/init.lua;" .. package.path
+  if oplus_dir then
+    package.path = oplus_dir .. "/lua/?.lua;" .. package.path
+  end
   for name, _ in pairs(package.loaded) do
     if name:match("^nabla") then package.loaded[name] = nil end
   end
   -- Force-load local nabla (bypasses lazy.nvim loader)
   package.loaded["nabla"] = loadfile(path .. "/lua/nabla.lua")()
-]], { path })
+]], { path, os.getenv("OPLUS_DIR") })
 
 local test_path = path .. "/test/cases_enable_virt"
 

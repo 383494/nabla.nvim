@@ -1,6 +1,10 @@
-local parser = require("nabla.latex")
+-- The rendering core is the oplus Lua library
+-- (https://github.com/383494/oplus-lua). It must be on the runtimepath,
+-- e.g. installed with luarocks or cloned into Neovim's site directory.
+local oplus = require("oplus")
+local parser = oplus.latex
 
-local ascii = require("nabla.ascii")
+local ascii = oplus.ascii
 
 local ts_utils = vim.treesitter
 local utils=require"nabla.utils"
@@ -197,8 +201,6 @@ function colorize_virt(g, virt_lines, first_dx, dx, dy)
 end
 
 local function gen_drawing(lines)
-  local parser = require("nabla.latex")
-  local ascii = require("nabla.ascii")
   local line = table.concat(lines, " ")
 
   local success, exp = pcall(parser.parse_all, line)
@@ -233,9 +235,18 @@ local function gen_drawing(lines)
   return 0
 end
 
+-- Render `node` with the oplus frontend for `lang` and return the drawing
+-- rows, or 0 when nothing could be rendered.
+local function gen_drawing_node(node, lang, buf)
+  local ok, drawing = pcall(oplus.render, node, {
+    lang = lang,
+    text = function(n) return vim.treesitter.get_node_text(n, buf) end,
+  })
+  if not ok or not drawing or drawing.h == 0 then return 0 end
+  return drawing.lines
+end
+
 local function gen_drawing_typst(text)
-  local typst = require("nabla.typst")
-  local ascii = require("nabla.ascii")
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, {"$" .. text .. "$"})
   vim.bo[buf].filetype = "typst"
@@ -257,24 +268,12 @@ local function gen_drawing_typst(text)
     vim.api.nvim_buf_delete(buf, {force = true})
     return 0
   end
-  local exp = typst.parse_math_node(math_node, buf)
+  local drawing = gen_drawing_node(math_node, "typst", buf)
   vim.api.nvim_buf_delete(buf, {force = true})
-  if exp then
-    local succ, g = pcall(ascii.to_ascii, {exp}, 1)
-    if not succ then print(g); return 0 end
-    if not g or g == "" then return 0 end
-    local drawing = {}
-    for row in vim.gsplit(tostring(g), "\n") do
-      table.insert(drawing, row)
-    end
-    return drawing
-  end
-  return 0
+  return drawing
 end
 
 local function gen_drawing_latex_ts(text)
-  local latex_ts = require("nabla.latex_ts")
-  local ascii = require("nabla.ascii")
   local buf = vim.api.nvim_create_buf(false, true)
   local lines = vim.split(text, "\n")
   lines[1] = "$" .. lines[1]
@@ -298,20 +297,9 @@ local function gen_drawing_latex_ts(text)
     vim.api.nvim_buf_delete(buf, {force = true})
     return 0
   end
-  local ok_parse, exp = pcall(latex_ts.parse_math_node, formula_node, buf)
+  local drawing = gen_drawing_node(formula_node, "latex", buf)
   vim.api.nvim_buf_delete(buf, {force = true})
-  if not ok_parse then return 0 end
-  if exp then
-    local succ, g = pcall(ascii.to_ascii, {exp}, 1)
-    if not succ then print(g); return 0 end
-    if not g or g == "" then return 0 end
-    local drawing = {}
-    for row in vim.gsplit(tostring(g), "\n") do
-      table.insert(drawing, row)
-    end
-    return drawing
-  end
-  return 0
+  return drawing
 end
 
 local function popup(overrides)
@@ -325,14 +313,10 @@ local function popup(overrides)
 
   local exp
   if ft == "typst" then
-    local typst = require("nabla.typst")
-    exp = typst.parse_math_node(math_node, buf)
+    exp = oplus.parse_math_node(math_node, "typst", function(n) return vim.treesitter.get_node_text(n, buf) end)
   elseif ft == "markdown" then
-    local ok, latex_ts = pcall(require, "nabla.latex_ts")
-    if ok then
-      local ok_parse, result = pcall(latex_ts.parse_math_node, math_node, buf)
-      if ok_parse then exp = result end
-    end
+    local ok_parse, result = pcall(oplus.parse_math_node, math_node, "latex", function(n) return vim.treesitter.get_node_text(n, buf) end)
+    if ok_parse then exp = result end
     if not exp or (#exp.exps == 0) then
       -- fallback to handwritten parser
       local srow, scol, erow, ecol = ts_utils.get_node_range(math_node)
@@ -423,14 +407,10 @@ function enable_virt(opts)
 
     local exp
     if ft == "typst" then
-      local typst = require("nabla.typst")
-      exp = typst.parse_math_node(formula_nodes[loc_idx], buf)
+      exp = oplus.parse_math_node(formula_nodes[loc_idx], "typst", function(n) return vim.treesitter.get_node_text(n, buf) end)
     elseif ft == "markdown" then
-      local ok, latex_ts = pcall(require, "nabla.latex_ts")
-      if ok then
-        local ok_parse, result = pcall(latex_ts.parse_math_node, formula_nodes[loc_idx], buf)
-        if ok_parse then exp = result end
-      end
+      local ok_parse, result = pcall(oplus.parse_math_node, formula_nodes[loc_idx], "latex", function(n) return vim.treesitter.get_node_text(n, buf) end)
+      if ok_parse then exp = result end
       if not exp or (#exp.exps == 0) then
         local succ, texts = pcall(vim.api.nvim_buf_get_text, buf, srow, scol, erow, ecol, {})
         if succ then
