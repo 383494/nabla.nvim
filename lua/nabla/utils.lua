@@ -18,6 +18,11 @@ local MATH_NODES = {
     inline_formula = true,
 }
 
+local FT_LANG = { typst = "typst", markdown = "markdown", tex = "latex", latex = "latex" }
+local function lang_for_ft(ft)
+    return FT_LANG[ft] or "latex"
+end
+
 local RENDER_CACHE = {}
 
 utils.in_mathzone = function()
@@ -25,14 +30,7 @@ utils.in_mathzone = function()
 
     local buf = vim.api.nvim_get_current_buf()
     local ft = vim.bo[buf].filetype
-    local lang
-    if ft == "typst" then
-        lang = "typst"
-    elseif ft == "markdown" then
-        lang = "markdown"
-    else
-        lang = "latex"
-    end
+    local lang = lang_for_ft(ft)
 
     local function get_node_at_cursor()
         local cursor = vim.api.nvim_win_get_cursor(0)
@@ -54,7 +52,7 @@ utils.in_mathzone = function()
 
     local node = get_node_at_cursor()
     while node do
-        if ft == "typst" then
+        if lang == "typst" then
             if node:type() == "math" then
                 return node
             end
@@ -115,14 +113,7 @@ utils.get_all_mathzones = function(opts)
   opts = opts or {}
   local buf = vim.api.nvim_get_current_buf()
   local ft = vim.bo[buf].filetype
-  local lang
-  if ft == "typst" then
-    lang = "typst"
-  elseif ft == "markdown" then
-    lang = "markdown"
-  else
-    lang = "latex"
-  end
+  local lang = lang_for_ft(ft)
 
   local ok, parser = pcall(ts.get_parser, buf, lang)
   if not ok or not parser then

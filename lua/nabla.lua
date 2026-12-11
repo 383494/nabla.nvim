@@ -246,6 +246,63 @@ local function gen_drawing_node(node, lang, buf)
   return drawing.lines
 end
 
+-- Raw buffer text covered by a treesitter node, joined into one line.
+local function mathzone_text(buf, node)
+  local srow, scol, erow, ecol = ts_utils.get_node_range(node)
+  local lines = vim.api.nvim_buf_get_text(buf, srow, scol, erow, ecol, {})
+  return table.concat(lines, " ")
+end
+
+-- Strip the math delimiters around a formula so the handwritten LaTeX
+-- parser can consume it.
+local function strip_math_delims(line)
+  line = line:gsub("%$", "")
+  line = line:gsub("\\%[", "")
+  line = line:gsub("\\%]", "")
+  line = line:gsub("^\\%(", "")
+  line = line:gsub("\\%)$", "")
+  return vim.trim(line)
+end
+
+-- oplus frontend for `lang`, or nil when oplus has none registered.
+local function oplus_frontend(lang)
+  return oplus.frontends and oplus.frontends.get and oplus.frontends.get(lang)
+end
+
+-- Parse a mathzone node with the oplus frontend for `lang`, falling back to
+-- the handwritten LaTeX parser when the frontend is missing or yields
+-- nothing.
+local function parse_mathzone(node, lang, buf)
+  if oplus_frontend(lang) then
+    local ok, exp = pcall(oplus.parse_math_node, node, lang, function(n)
+      return vim.treesitter.get_node_text(n, buf)
+    end)
+    if ok and exp and exp.exps and #exp.exps > 0 then
+      return exp
+    end
+  end
+
+  local line = strip_math_delims(mathzone_text(buf, node))
+  if line == "" then return nil end
+  local success, result = pcall(parser.parse_all, line)
+  if not success then
+    print(result)
+    return nil
+  end
+  return result
+end
+
+-- Buffer filetype -> oplus frontend language. Markdown math lives in LaTeX
+-- injections, so it shares the LaTeX frontend; new languages only need an
+-- entry here.
+local LANGS_BY_FT = {
+  typst = "typst",
+}
+
+local function lang_for_ft(ft)
+  return LANGS_BY_FT[ft] or "latex"
+end
+
 local function gen_drawing_typst(text)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, {"$" .. text .. "$"})
@@ -311,43 +368,7 @@ local function popup(overrides)
   local buf = vim.api.nvim_get_current_buf()
   local ft = vim.bo[buf].filetype
 
-  local exp
-  if ft == "typst" then
-    exp = oplus.parse_math_node(math_node, "typst", function(n) return vim.treesitter.get_node_text(n, buf) end)
-  elseif ft == "markdown" then
-    local ok_parse, result = pcall(oplus.parse_math_node, math_node, "latex", function(n) return vim.treesitter.get_node_text(n, buf) end)
-    if ok_parse then exp = result end
-    if not exp or (#exp.exps == 0) then
-      -- fallback to handwritten parser
-      local srow, scol, erow, ecol = ts_utils.get_node_range(math_node)
-      local lines = vim.api.nvim_buf_get_text(0, srow, scol, erow, ecol, {})
-      local line = table.concat(lines, " ")
-      line = line:gsub("%$", "")
-      line = line:gsub("\\%[", "")
-      line = line:gsub("\\%]", "")
-      line = line:gsub("^\\%(", "")
-      line = line:gsub("\\%)$", "")
-      line = vim.trim(line)
-      if line == "" then return end
-      local success, result = pcall(parser.parse_all, line)
-      if not success then print(result); return end
-      exp = result
-    end
-  else
-    local srow, scol, erow, ecol = ts_utils.get_node_range(math_node)
-    local lines = vim.api.nvim_buf_get_text(0, srow, scol, erow, ecol, {})
-    local line = table.concat(lines, " ")
-    line = line:gsub("%$", "")
-    line = line:gsub("\\%[", "")
-    line = line:gsub("\\%]", "")
-    line = line:gsub("^\\%(", "")
-    line = line:gsub("\\%)$", "")
-    line = vim.trim(line)
-    if line == "" then return end
-    local success, result = pcall(parser.parse_all, line)
-    if not success then print(result); return end
-    exp = result
-  end
+  local exp = parse_mathzone(math_node, lang_for_ft(ft), buf)
 
   if exp then
     local succ, g = pcall(ascii.to_ascii, {exp}, 1)
@@ -405,40 +426,7 @@ function enable_virt(opts)
   for loc_idx, loc in ipairs(formulas_loc) do
     local srow, scol, erow, ecol = unpack(loc)
 
-    local exp
-    if ft == "typst" then
-      exp = oplus.parse_math_node(formula_nodes[loc_idx], "typst", function(n) return vim.treesitter.get_node_text(n, buf) end)
-    elseif ft == "markdown" then
-      local ok_parse, result = pcall(oplus.parse_math_node, formula_nodes[loc_idx], "latex", function(n) return vim.treesitter.get_node_text(n, buf) end)
-      if ok_parse then exp = result end
-      if not exp or (#exp.exps == 0) then
-        local succ, texts = pcall(vim.api.nvim_buf_get_text, buf, srow, scol, erow, ecol, {})
-        if succ then
-          local line = table.concat(texts, " ")
-          line = line:gsub("%$", "")
-          line = line:gsub("\\%[", "")
-          line = line:gsub("\\%]", "")
-          line = line:gsub("^\\%(", "")
-          line = line:gsub("\\%)$", "")
-          line = vim.trim(line)
-          local success, result = pcall(parser.parse_all, line)
-          if success and result then exp = result end
-        end
-      end
-    else
-      local succ, texts = pcall(vim.api.nvim_buf_get_text, buf, srow, scol, erow, ecol, {})
-      if succ then
-        local line = table.concat(texts, " ")
-        line = line:gsub("%$", "")
-        line = line:gsub("\\%[", "")
-        line = line:gsub("\\%]", "")
-        line = line:gsub("^\\%(", "")
-        line = line:gsub("\\%)$", "")
-        line = vim.trim(line)
-        local success, result = pcall(parser.parse_all, line)
-        if success and result then exp = result end
-      end
-    end
+    local exp = parse_mathzone(formula_nodes[loc_idx], lang_for_ft(ft), buf)
 
     if exp then
       local succ, g = pcall(ascii.to_ascii, {exp}, 1)
