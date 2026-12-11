@@ -34,7 +34,8 @@ Install
   <summary>Using <a href="https://github.com/junegunn/vim-plug">vim-plug</a></summary>
 
   ```vim
-  Plug 'jbyuki/nabla.nvim'
+  Plug '383494/nabla.nvim'
+  Plug '383494/oplus-lua'
   ```
 
 </details>
@@ -43,7 +44,8 @@ Install
   <summary>Using <a href="https://github.com/wbthomason/packer.nvim">packer.nvim</a></summary>
 
   ```vim
-  use 'jbyuki/nabla.nvim'
+  use '383494/nabla.nvim'
+  use '383494/oplus-lua'
   ```
 
 </details>
@@ -58,8 +60,9 @@ Install
     },
 
     {
-        "jbyuki/nabla.nvim",
+        "383494/nabla.nvim",
         dependencies = {
+            "383494/oplus-lua",
             "nvim-neo-tree/neo-tree.nvim",
             "williamboman/mason.nvim",
         },
@@ -83,7 +86,6 @@ Install
             }
         end,
     },
-
   ```
 
 </details>
@@ -92,16 +94,18 @@ Install
   <summary>Using the built-in package manager</summary>
 
 * Create a folder `pack/<a folder name of your choosing>/start`
-* Inside the `start` folder `git clone` nabla.nvim
-  * `git clone https://github.com/jbyuki/nabla.nvim`
+* Inside the `start` folder `git clone` both nabla.nvim and its rendering core
+  oplus-lua:
+  * `git clone https://github.com/383494/nabla.nvim`
+  * `git clone https://github.com/383494/oplus-lua`
 * In your init.lua, add the pack folder to packpath (see `:help packpath`)
 
     ```lua
     vim.o.packpath = vim.o.packpath .. ",<path to where pack/ is located>"
     ```
 
-* `git pull` in the plugin folder to update it. You want something more viable
-  though, that's why package managers are useful.
+* `git pull` in the plugin folders to update them. You want something more
+  viable though, that's why package managers are useful.
 
 </details>
 
@@ -133,10 +137,10 @@ via tree-sitter. Install the Typst parser with `:TSInstall typst`.
 Reference
 ---------
 
-See [test/input.txt](https://github.com/jbyuki/nabla.nvim/blob/master/test/input.txt) for LaTeX examples.
-See [test/cases_typst/](https://github.com/jbyuki/nabla.nvim/blob/master/test/cases_typst/) for Typst examples.
+See [test/cases/](test/cases/) for LaTeX examples.
+See [test/cases_typst/](test/cases_typst/) for Typst examples.
 
-**Note**: If the notation you need is not present or there is a misaligned expression, feel free to open an [Issue](https://github.com/jbyuki/nabla.nvim/issues).
+**Note**: If the notation you need is not present or there is a misaligned expression, feel free to open an [Issue](https://github.com/383494/nabla.nvim/issues).
 
 Credits
 -------
