@@ -137,8 +137,6 @@ via tree-sitter. Install the Typst parser with `:TSInstall typst`.
 Reference
 ---------
 
-See [test/cases/](test/cases/) for LaTeX examples.
-
 **Note**: If the notation you need is not present or there is a misaligned expression, feel free to open an [Issue](https://github.com/383494/nabla.nvim/issues).
 
 Credits

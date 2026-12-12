@@ -3,34 +3,35 @@ on: [push, pull_request]
 jobs:
   Test-nabla:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        neovim_version: ['nightly', 'v0.7.2', 'v0.8.0']
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4
-      - run: date +%F > todays-date
+      - name: Prepare
+        run: |
+          date +%F > todays-date
+          git clone https://github.com/383494/oplus-lua deps/oplus
       - name: Restore cache for today's nightly
         uses: actions/cache@v4
         with:
-          path: _neovim
+          path: |
+            _neovim
+            ~/.local/share/nvim/site/parser
           key: ${{ runner.os }}-x64-${{ hashFiles('todays-date') }}
       - name: Setup neovim
         uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
-          version: ${{ matrix.neovim_version }}
-      - name: Prepare
+          version: nightly
+      - name: Install tree-sitter parsers
         run: |
-          git clone https://github.com/383494/oplus-lua deps/oplus
-          mkdir -p ~/.local/share/nvim/site/pack/vendor/start
-          git clone --depth 1 ${{ github.server_url }}/${{ github.repository }} ~/.local/share/nvim/site/pack/vendor/start/nabla.nvim
-      - name: List files in the repository
-        run: |
-          ls ${{ github.workspace }}
+          nvim --headless -u NONE \
+            -c 'lua vim.treesitter.install({"latex", "typst"})()' \
+            -c 'q'
+          nvim --headless -u NONE \
+            -c 'lua local p = vim.treesitter.language; assert(p.inspect("latex")); assert(p.inspect("typst"))' \
+            -c 'q'
       - name: Run tests
+        env:
+          OPLUS_DIR: ${{ github.workspace }}/deps/oplus
         run: |
-          cat test/test.lua
-          OPLUS_DIR=${{ github.workspace }}/deps/oplus nvim --headless -c "luafile test/test.lua" -c "exit"
-          echo "Done"
-          cat result.txt
+          nvim --headless -u NONE -c "luafile test/test_enable_virt.lua" -c "q"

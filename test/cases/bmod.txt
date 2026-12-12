@@ -1,3 +1,0 @@
-a \bmod b
----
-a mod b

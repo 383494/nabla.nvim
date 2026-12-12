@@ -219,6 +219,8 @@ end
 
 vim.fn.jobstop(conn)
 
-if not fail then
-  print("ALL ENABLE_VIRT TESTS PASSED")
+if fail then
+  print("ENABLE_VIRT TESTS FAILED")
+  os.exit(1)
 end
+print("ALL ENABLE_VIRT TESTS PASSED")
