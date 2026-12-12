@@ -1,3 +1,0 @@
-A inter B subset C
----
-A ∩ B ⊂ C

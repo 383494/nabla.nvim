@@ -1,4 +1,0 @@
-arrow(v) + arrow(w)
----
-→   →
-v + w

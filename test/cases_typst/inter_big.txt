@@ -1,3 +1,0 @@
-x in A inter.big B
----
-x ∈ A ⋂ B

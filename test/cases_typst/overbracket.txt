@@ -1,4 +1,0 @@
-overbracket(x + y)
----
-⎡     ⎤
- x + y 

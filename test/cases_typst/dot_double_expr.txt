@@ -1,4 +1,0 @@
-dot.double(x)
----
-‥
-x

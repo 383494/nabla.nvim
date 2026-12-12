@@ -1,3 +1,0 @@
-sans(A B C)
----
-ABC

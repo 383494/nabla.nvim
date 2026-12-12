@@ -1,3 +1,0 @@
-x = text("hello world")
----
-x = hello world

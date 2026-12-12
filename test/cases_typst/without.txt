@@ -1,3 +1,0 @@
-A without B
----
-A ∖ B

@@ -1,3 +1,0 @@
-a plus.minus b minus.plus c
----
-a ± b ∓ c

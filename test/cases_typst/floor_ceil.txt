@@ -1,3 +1,0 @@
-floor(x) <= x <= ceil(x)
----
-⌊x⌋ ≤ x ≤ ⌈x⌉

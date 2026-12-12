@@ -1,3 +1,0 @@
-norm(x + y) <= norm(x) + norm(y)
----
-‖x + y‖ ≤ ‖x‖ + ‖y‖

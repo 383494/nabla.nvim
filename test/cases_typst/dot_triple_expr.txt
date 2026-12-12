@@ -1,4 +1,0 @@
-dot.triple(x)
----
-…
-x

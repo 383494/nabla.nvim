@@ -1,3 +1,0 @@
-x = text("hello") + y
----
-x = hello + y

@@ -1,3 +1,0 @@
-forall x exists y : x != y
----
- ∀ x ∃ y : x ≠ y

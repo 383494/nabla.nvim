@@ -1,4 +1,0 @@
-overline(x)
----
-_
-x

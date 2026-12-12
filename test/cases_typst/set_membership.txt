@@ -1,3 +1,0 @@
-x in A union B
----
-x ∈ A ∪ B
